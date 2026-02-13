@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mpAI Pro - Premium Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+        
+        body { 
+            background: #050505; 
+            font-family: 'Inter', sans-serif; 
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        
+        .pricing-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .pricing-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(59, 130, 246, 0.5);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .sidebar-item:hover { background: rgba(59, 130, 246, 0.1); transform: translateX(5px); transition: all 0.2s; }
+        #langMenu { display: none; }
+        .chat-container::-webkit-scrollbar { width: 5px; }
+        .chat-container::-webkit-scrollbar-thumb { background: #222; border-radius: 10px; }
+
+        .pulse-btn { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        /* Message Bubbles */
+        .ai-msg { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 20px 20px 20px 0; }
+        .user-msg { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px 20px 0 20px; }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row">
+
+    <div id="successAlert" class="hidden fixed top-6 right-6 z-[100] animate-bounce">
+        <div class="bg-green-500/20 border border-green-500 backdrop-blur-md text-green-400 px-6 py-4 rounded-2xl flex items-center gap-3 shadow-2xl">
+            <i class="fas fa-check-circle text-2xl"></i>
+            <div>
+                <p class="font-bold">Payment Successful!</p>
+                <p class="text-[10px] opacity-80 uppercase tracking-tighter">Your account has been upgraded to Pro.</p>
+            </div>
+        </div>
+    </div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 glass flex flex-col p-6 transform -translate-x-full md:translate-x-0 md:relative transition-transform duration-300">
+        <div class="mb-10 flex items-center gap-3">
+            <div class="p-2 bg-blue-600 rounded-lg"><i class="fas fa-robot text-xl"></i></div>
+            <h1 class="text-2xl font-black text-blue-500 tracking-tighter italic">mpAI Pro</h1>
+        </div>
+
+        <nav class="flex-1 space-y-2">
+            <a href="#" class="flex items-center gap-3 p-3 rounded-xl bg-blue-600/20 text-blue-400 font-bold sidebar-item border-l-4 border-blue-500">
+                <i class="fas fa-th-large"></i> <span id="sideDash">Dashboard</span>
+            </a>
+            <a href="#" class="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 opacity-60 sidebar-item">
+                <i class="fas fa-history"></i> <span id="sideHist">History</span>
+            </a>
+        </nav>
+
+        <div class="mt-auto">
+            <button onclick="openPricing()" class="pulse-btn w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl font-bold text-xs flex items-center justify-center gap-2">
+                <i class="fas fa-crown text-yellow-400"></i> <span id="sidebarBtn">Upgrade Plans</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen relative overflow-hidden">
+        <header class="glass m-4 rounded-2xl p-4 flex justify-between items-center shadow-2xl">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-400 text-xl mr-2"><i class="fas fa-bars"></i></button>
+                <img th:src="${userPicture}" referrerpolicy="no-referrer" alt="Profile" class="w-10 h-10 rounded-full border border-white/10 object-cover shadow-lg">
+                <div class="hidden sm:block">
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest" id="welcomeMsg">Welcome back</p>
+                    <p class="text-sm font-bold" th:text="${userName}">User Account</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="px-3 py-1.5 bg-red-500/10 border border-red-500/20 rounded-full flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+                    <span class="text-[10px] font-bold text-red-400" id="timerLabel">Trial: 23:59:59</span>
+                </div>
+
+                <form th:action="@{/logout}" method="post" class="inline">
+                    <button type="submit" class="text-gray-400 hover:text-red-500 px-2 transition-all cursor-pointer bg-transparent border-none">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </form>
+
+                <div class="relative">
+                    <button onclick="toggleLangMenu()" id="selectedLangBtn" class="glass w-10 h-10 rounded-full flex items-center justify-center hover:border-blue-500 transition-all overflow-hidden border-2 border-transparent">
+                        <img id="currentFlag" src="https://flagcdn.com/w40/us.png" class="w-full h-full object-cover" alt="Flag">
+                    </button>
+                    <div id="langMenu" class="absolute right-0 mt-3 w-48 glass rounded-2xl overflow-hidden z-[60] p-2 shadow-2xl ring-1 ring-white/10 fade-in">
+                        <div onclick="setLang('en', 'us')" class="lang-item flex items-center gap-3 p-3 rounded-xl cursor-pointer hover:bg-white/5">
+                            <img src="https://flagcdn.com/w40/us.png" class="w-6 h-4 rounded-sm"> <span class="text-sm">English</span>
+                        </div>
+                        <div onclick="setLang('si', 'lk')" class="lang-item flex items-center gap-3 p-3 rounded-xl cursor-pointer hover:bg-white/5">
+                            <img src="https://flagcdn.com/w40/lk.png" class="w-6 h-4 rounded-sm"> <span class="text-sm">සිංහල</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div id="chatBox" class="flex-1 overflow-y-auto px-6 chat-container space-y-6 pb-28 pt-4">
+            <div class="flex gap-4 max-w-2xl fade-in">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex-shrink-0 flex items-center justify-center shadow-lg"><i class="fas fa-robot"></i></div>
+                <div class="ai-msg p-5 shadow-2xl">
+                    <p class="text-sm sm:text-base leading-relaxed opacity-90" id="aiGreeting">Hello! I am mpAI Pro. How can I help your business today?</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black via-black/90 to-transparent">
+            <div class="max-w-4xl mx-auto relative group">
+                <input type="text" id="userInput" onkeypress="if(event.key === 'Enter') askAI()" placeholder="Ask anything..." class="w-full glass py-4 pl-6 pr-16 rounded-2xl focus:outline-none focus:border-blue-500/50 transition-all text-sm sm:text-base ring-1 ring-white/5 shadow-2xl">
+                <button onclick="askAI()" class="absolute right-2 top-2 bottom-2 px-5 bg-blue-600 rounded-xl hover:bg-blue-700 transition shadow-lg">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="pricingModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+        <div class="max-w-5xl w-full p-2 relative fade-in">
+            <button onclick="closePricing()" class="absolute -top-10 right-4 text-gray-400 hover:text-white text-2xl transition"><i class="fas fa-times"></i></button>
+            <div class="text-center mb-10">
+                <h2 id="mTitle" class="text-4xl font-black mb-3 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">Upgrade to Premium</h2>
+                <p id="mSub" class="text-gray-400">Unlock the full power of AI for your business</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 px-4">
+                <div class="pricing-card glass p-8 rounded-[2.5rem] relative border-white/5 flex flex-col">
+                    <h3 id="planM" class="text-xl font-bold mb-4">Monthly Plan</h3>
+                    <div class="mb-6">
+                        <span id="priceM" class="text-5xl font-black text-white">Rs. 600</span>
+                        <span class="text-gray-500 text-sm">/month</span>
+                    </div>
+                    <ul class="space-y-4 mb-8 flex-1 text-sm text-gray-400">
+                        <li class="flex items-center gap-3"><i class="fas fa-check text-blue-500"></i> <span class="feat1">Unlimited AI Queries</span></li>
+                        <li class="flex items-center gap-3"><i class="fas fa-check text-blue-500"></i> <span class="feat2">Priority Support</span></li>
+                    </ul>
+                    <button onclick="openPayment('Monthly Plan')" class="w-full py-4 rounded-2xl bg-white/5 border border-white/10 font-bold hover:bg-blue-600 hover:border-transparent transition-all btnTxt">Select Plan</button>
+                </div>
+                <div class="pricing-card glass p-8 rounded-[2.5rem] relative border-blue-500/30 bg-blue-600/5 ring-1 ring-blue-500/20 flex flex-col">
+                    <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase shadow-xl">
+                        Save 40%
+                    </div>
+                    <h3 id="planY" class="text-xl font-bold mb-4">Yearly Plan</h3>
+                    <div class="mb-6">
+                        <span id="priceY" class="text-5xl font-black text-white">Rs. 7000</span>
+                        <span class="text-gray-500 text-sm">/year</span>
+                    </div>
+                    <ul class="space-y-4 mb-8 flex-1 text-sm text-gray-400">
+                        <li class="flex items-center gap-3"><i class="fas fa-check text-blue-400"></i> <span class="feat1">Unlimited AI Queries</span></li>
+                        <li class="flex items-center gap-3"><i class="fas fa-check text-blue-400"></i> <span class="feat4">Advanced Data Export</span></li>
+                    </ul>
+                    <button onclick="openPayment('Yearly Plan')" class="w-full py-4 rounded-2xl bg-blue-600 font-bold hover:bg-blue-700 transition-all shadow-lg">Claim Offer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="paymentModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl">
+        <div class="glass max-w-md w-full rounded-[2.5rem] p-8 border-white/10 shadow-2xl relative fade-in">
+            <button onclick="closePayment()" class="absolute top-6 right-6 text-gray-500 hover:text-white transition"><i class="fas fa-times"></i></button>
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-3"><i class="fas fa-shield-alt text-green-500"></i> Secure Payment</h2>
+            <div class="bg-white/5 p-4 rounded-2xl mb-6 flex justify-between items-center">
+                <span id="selectedPlan" class="text-gray-400 text-sm">Monthly Plan</span>
+                <span id="finalPrice" class="font-bold text-blue-400">Rs. 600</span>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="cardNum" placeholder="Card Number" class="w-full glass p-4 rounded-xl outline-none transition-all">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="text" id="cardExp" placeholder="MM/YY" maxlength="5" class="glass p-4 rounded-xl text-center outline-none">
+                    <input type="text" id="cardCvc" placeholder="CVC" maxlength="3" class="glass p-4 rounded-xl text-center outline-none">
+                </div>
+                <button onclick="processStripePayment()" id="payBtn" class="w-full py-4 bg-green-600 rounded-2xl font-bold text-lg hover:bg-green-700 transition mt-4 shadow-lg">Pay Securely</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLang = 'en';
+
+        const translations = {
+            en: { 
+                currency: "usd", mAmount: 2, yAmount: 24,
+                welcome: "Welcome back", timer: "Trial: 23:59:59", sidebar: "Upgrade Plans", greet: "Hello! I am mpAI Pro. How can I help your business today?", input: "Ask anything...", mTitle: "Upgrade to Premium", mSub: "Unlock the full power of AI for your business", pM_Price: "$2.00", pY_Price: "$24.00", btn: "Select Plan", sideDash: "Dashboard", sideHist: "History", f1: "Unlimited AI Queries", f2: "Priority Support" 
+            },
+            si: { 
+                currency: "lkr", mAmount: 600, yAmount: 7000,
+                welcome: "නැවත සාදරයෙන් පිළිගනිමු", timer: "නොමිලේ කාලය: 23:59:59", sidebar: "පෙකේජ් බලන්න", greet: "ආයුබෝවන්! මම mpAI Pro. අද ඔබේ ව්‍යාපාරයට මගෙන් විය යුතු සහය කුමක්ද?", input: "ඕනෑම දෙයක් අසන්න...", mTitle: "Premium පහසුකම් ලබාගන්න", mSub: "ඔබේ ව්‍යාපාරය සඳහා AI බලය උපරිමයෙන් භාවිතා කරන්න", pM_Price: "රු. 600", pY_Price: "රු. 7000", btn: "තෝරාගන්න", sideDash: "Dashboard", sideHist: "History", f1: "සීමාවකින් තොර ප්‍රශ්න", f2: "ප්‍රමුඛ සහාය" 
+            }
+        };
+
+        // --- AI Chat Logic ---
+        async function askAI() {
+            const input = document.getElementById('userInput');
+            const chatBox = document.getElementById('chatBox');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // User Message Bubble
+            chatBox.innerHTML += `
+                <div class="flex justify-end fade-in">
+                    <div class="user-msg p-4 max-w-[80%] shadow-xl">
+                        <p class="text-sm sm:text-base">${message}</p>
+                    </div>
+                </div>`;
+            
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Loading Indicator
+            const loadingId = "loading-" + Date.now();
+            chatBox.innerHTML += `
+                <div id="${loadingId}" class="flex gap-4 max-w-2xl fade-in">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex-shrink-0 flex items-center justify-center animate-pulse"><i class="fas fa-robot"></i></div>
+                    <div class="ai-msg p-4 italic text-gray-400 text-sm">mpAI is thinking...</div>
+                </div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch(`/api/ai/chat?message=${encodeURIComponent(message)}`);
+                const data = await response.text();
+
+                document.getElementById(loadingId).remove();
+
+                // AI Response Bubble
+                chatBox.innerHTML += `
+                    <div class="flex gap-4 max-w-2xl fade-in">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600 flex-shrink-0 flex items-center justify-center shadow-lg"><i class="fas fa-robot"></i></div>
+                        <div class="ai-msg p-5 shadow-2xl">
+                            <p class="text-sm sm:text-base leading-relaxed opacity-90">${data}</p>
+                        </div>
+                    </div>`;
+                
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (error) {
+                document.getElementById(loadingId).innerHTML = "<div class='text-red-400 p-4'>Connection Error. Please check Ollama.</div>";
+            }
+        }
+
+        // --- UI Logic ---
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+        function toggleLangMenu() { const m = document.getElementById('langMenu'); m.style.display = (m.style.display === 'block') ? 'none' : 'block'; }
+        function openPricing() { document.getElementById('pricingModal').classList.remove('hidden'); }
+        function closePricing() { document.getElementById('pricingModal').classList.add('hidden'); }
+        
+        function openPayment(planName) { 
+            const config = translations[currentLang];
+            const priceLabel = (planName === 'Monthly Plan') ? config.pM_Price : config.pY_Price;
+            closePricing(); 
+            document.getElementById('paymentModal').classList.remove('hidden'); 
+            document.getElementById('selectedPlan').innerText = planName; 
+            document.getElementById('finalPrice').innerText = priceLabel; 
+            document.getElementById('payBtn').setAttribute('data-plan', planName);
+        }
+
+        function closePayment() { document.getElementById('paymentModal').classList.add('hidden'); }
+
+        function processStripePayment() {
+            const planName = document.getElementById('payBtn').getAttribute('data-plan');
+            const config = translations[currentLang];
+            const amountToSend = (planName === 'Monthly Plan') ? config.mAmount : config.yAmount;
+
+            fetch('/create-checkout-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ planType: planName, currency: config.currency, amount: amountToSend })
+            })
+            .then(res => res.json())
+            .then(data => { if(data.url) window.location.href = data.url; })
+            .catch(err => alert("Payment Error"));
+        }
+
+        function setLang(lang, flag) {
+            currentLang = lang;
+            const t = translations[lang];
+            document.getElementById('welcomeMsg').innerText = t.welcome;
+            document.getElementById('timerLabel').innerText = t.timer;
+            document.getElementById('sidebarBtn').innerText = t.sidebar;
+            document.getElementById('aiGreeting').innerText = t.greet;
+            document.getElementById('userInput').placeholder = t.input;
+            document.getElementById('mTitle').innerText = t.mTitle;
+            document.getElementById('priceM').innerText = t.pM_Price;
+            document.getElementById('priceY').innerText = t.pY_Price;
+            document.getElementById('currentFlag').src = `https://flagcdn.com/w40/${flag}.png`;
+            document.getElementById('langMenu').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

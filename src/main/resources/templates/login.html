@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mpAI Pro - Login & Upgrade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+        
+        body { background: #050505; font-family: 'Inter', sans-serif; color: white; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .pricing-card { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .pricing-card:hover { transform: translateY(-10px) scale(1.02); border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-up { animation: slideUp 0.6s ease-out forwards; }
+        #langMenu { display: none; }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-12 px-4">
+
+    <div class="fixed top-6 right-6 z-[100]">
+        <button onclick="toggleLangMenu()" class="glass px-4 py-2 rounded-full flex items-center gap-2 border-white/10 hover:border-blue-500 transition-all">
+            <img id="currentFlag" src="https://flagcdn.com/w40/us.png" class="w-6 h-4 rounded-sm">
+            <span id="currentLangText" class="text-sm font-medium">English</span>
+        </button>
+        <div id="langMenu" class="absolute right-0 mt-2 w-40 glass rounded-2xl overflow-hidden p-2 shadow-2xl fade-in">
+            <div onclick="setLang('en', 'us', 'English')" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer hover:bg-white/10">
+                <img src="https://flagcdn.com/w40/us.png" class="w-5 h-3"> <span class="text-xs">English</span>
+            </div>
+            <div onclick="setLang('si', 'lk', 'සිංහල')" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer hover:bg-white/10">
+                <img src="https://flagcdn.com/w40/lk.png" class="w-5 h-3"> <span class="text-xs">සිංහල</span>
+            </div>
+            <div onclick="setLang('jp', 'jp', '日本語')" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer hover:bg-white/10">
+                <img src="https://flagcdn.com/w40/jp.png" class="w-5 h-3"> <span class="text-xs">日本語</span>
+            </div>
+            <div onclick="setLang('kr', 'kr', '한국어')" class="flex items-center gap-3 p-2 rounded-xl cursor-pointer hover:bg-white/10">
+                <img src="https://flagcdn.com/w40/kr.png" class="w-5 h-3"> <span class="text-xs">한국어</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="loginForm" class="glass p-8 rounded-[2.5rem] w-full max-w-md border-white/10 mb-20 animate-slide-up">
+        
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-black text-blue-500 mb-2 italic">mpAI Pro</h1>
+            <p id="loginSub" class="text-gray-400 text-sm">Sign in to continue</p>
+        </div>
+
+        <div th:if="${param.logout}" class="fade-in mb-6">
+            <div class="bg-blue-500/10 border border-blue-500/20 p-4 rounded-2xl flex items-center gap-3">
+                <i class="fas fa-check-circle text-blue-400"></i>
+                <p id="logoutMsg" class="text-blue-400 text-xs font-medium">Successfully logged out safely!</p>
+            </div>
+        </div>
+
+        <div th:if="${param.error}" class="fade-in mb-6">
+            <div class="bg-red-500/10 border border-red-500/20 p-4 rounded-2xl flex items-center gap-3">
+                <i class="fas fa-exclamation-triangle text-red-400"></i>
+                <p id="errorMsg" class="text-red-400 text-xs font-medium">Invalid email or password. Please try again.</p>
+            </div>
+        </div>
+        
+        <form th:action="@{/login}" method="post" class="space-y-4">
+            <input type="text" name="username" placeholder="Username or Email" required class="w-full glass p-4 rounded-2xl focus:outline-none focus:border-blue-500 transition-all text-white">
+            <input type="password" name="password" placeholder="Password" required class="w-full glass p-4 rounded-2xl focus:outline-none focus:border-blue-500 transition-all text-white">
+            
+            <div class="flex justify-end px-2">
+                <a href="/forgot-password" id="forgotText" class="text-xs text-blue-400 hover:underline">Forgot Password?</a>
+            </div>
+
+            <button type="submit" id="loginBtn" class="w-full py-4 bg-blue-600 rounded-2xl font-bold hover:bg-blue-700 transition shadow-lg shadow-blue-900/20">Login</button>
+        </form>
+
+        <div class="relative my-8 text-center">
+            <span class="glass px-4 text-[10px] text-gray-500 uppercase tracking-widest relative z-10">Or connect with</span>
+            <div class="absolute top-1/2 w-full h-[1px] bg-white/10"></div>
+        </div>
+
+        <a href="/oauth2/authorization/google" class="w-full py-4 glass rounded-2xl font-bold flex items-center justify-center gap-3 hover:bg-white/5 transition border-white/10">
+            <img src="https://www.svgrepo.com/show/475656/google-color.svg" class="w-5 h-5">
+            <span id="googleText" class="text-sm">Continue with Google</span>
+        </a>
+    </div>
+
+    <div class="w-full max-w-5xl animate-slide-up" style="animation-delay: 0.2s;">
+        <div class="text-center mb-12">
+            <h2 id="upgradeTitle" class="text-4xl font-black mb-4 bg-gradient-to-r from-white to-gray-500 bg-clip-text text-transparent uppercase tracking-tighter">Upgrade to Premium</h2>
+            <p id="upgradeSub" class="text-gray-400">Unlock the full power of AI for your business</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 px-4">
+            <div class="pricing-card glass p-8 rounded-[2.5rem] relative flex flex-col border-white/5">
+                <h3 id="planM" class="text-xl font-bold mb-4">Monthly Plan</h3>
+                <div class="mb-6">
+                    <span id="priceM" class="text-5xl font-black text-white">Rs. 600</span>
+                    <span id="labelM" class="text-gray-500 text-sm">/month</span>
+                </div>
+                <ul class="space-y-4 mb-8 flex-1 text-sm text-gray-400">
+                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-blue-500"></i> <span class="feat1">Unlimited AI Queries</span></li>
+                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-blue-500"></i> <span class="feat2">Priority Support</span></li>
+                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-blue-500"></i> <span class="feat3">Business Dashboard</span></li>
+                </ul>
+                <button onclick="startPayment('Monthly Plan')" class="w-full py-4 rounded-2xl bg-white/5 border border-white/10 font-bold hover:bg-blue-600 hover:border-transparent transition-all btnText">Select Plan</button>
+            </div>
+
+            <div class="pricing-card glass p-8 rounded-[2.5rem] relative flex flex-col border-blue-500/30 bg-blue-600/5 ring-1 ring-blue-500/20">
+                <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase shadow-xl">
+                    Best Value - Save 40%
+                </div>
+                <h3 id="planY" class="text-xl font-bold mb-4">Yearly Plan</h3>
+                <div class="mb-6">
+                    <span id="priceY" class="text-5xl font-black text-white">Rs. 7000</span>
+                    <span id="labelY" class="text-gray-500 text-sm">/year</span>
+                </div>
+                <ul class="space-y-4 mb-8 flex-1 text-sm text-gray-400">
+                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-blue-400"></i> <span class="feat1">Unlimited AI Queries</span></li>
+                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-blue-400"></i> <span class="feat4">Advanced Data Export</span></li>
+                    <li class="flex items-center gap-3"><i class="fas fa-check-circle text-blue-400"></i> <span class="feat5">Multi-User Access</span></li>
+                </ul>
+                <button onclick="startPayment('Yearly Plan')" class="w-full py-4 rounded-2xl bg-blue-600 font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-600/20 btnText">Claim Special Offer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLangCode = 'en';
+        const translations = {
+            en: { 
+                loginSub: "Sign in to continue", forgot: "Forgot Password?",
+                logout: "Successfully logged out safely!", error: "Invalid email or password. Please try again.",
+                loginBtn: "Login", google: "Continue with Google",
+                title: "Upgrade to Premium", sub: "Unlock the full power of AI for your business",
+                pM: "Monthly Plan", pY: "Yearly Plan", priceM: "Rs. 600", priceY: "Rs. 7000",
+                btn: "Select Plan", feat1: "Unlimited AI Queries", feat2: "Priority Support",
+                feat3: "Business Dashboard", feat4: "Advanced Data Export", feat5: "Multi-User Access",
+                curr: "lkr", valM: 60000, valY: 700000
+            },
+            si: { 
+                loginSub: "ඉදිරියට යාමට ලොග් වන්න", forgot: "මුරපදය අමතකද?",
+                logout: "ඔබ සාර්ථකව පද්ධතියෙන් ඉවත් විය!", error: "ඊමේල් ලිපිනය හෝ මුරපදය වැරදියි. නැවත උත්සාහ කරන්න.",
+                loginBtn: "ඇතුල් වන්න", google: "Google හරහා ඇතුල් වන්න",
+                title: "Premium පහසුකම් ලබාගන්න", sub: "ඔබේ ව්‍යාපාරය සඳහා AI බලය උපරිමයෙන් භාවිතා කරන්න",
+                pM: "මාසික සැලසුම", pY: "වාර්ෂික සැලසුම", priceM: "රු. 600", priceY: "රු. 7000",
+                btn: "තෝරාගන්න", feat1: "සීමාවකින් තොර ප්‍රශ්න", feat2: "ප්‍රමුඛ සහාය",
+                feat3: "ව්‍යාපාරික උපකරණ පුවරුව", feat4: "දත්ත අපනයනය", feat5: "බහු-පරිශීලක ප්‍රවේශය",
+                curr: "lkr", valM: 60000, valY: 700000
+            },
+            jp: { 
+                loginSub: "サインインして続行", forgot: "パスワードをお忘れですか？",
+                logout: "安全にログアウトしました！", error: "メールアドレスまたはパスワードが無効です。",
+                loginBtn: "ログイン", google: "Googleで続行",
+                title: "プレミアムにアップグレード", sub: "ビジネス向けのAIパワーを最大限に引き出します",
+                pM: "月間プラン", pY: "年間プラン", priceM: "¥300", priceY: "¥3500",
+                btn: "プランを選択", feat1: "無制限のAIクエリ", feat2: "優先サポート",
+                feat3: "ビジネスダッシュボード", feat4: "高度なデータ出力", feat5: "マルチユーザーアクセス",
+                curr: "jpy", valM: 300, valY: 3500
+            },
+            kr: { 
+                loginSub: "계속하려면 로그인하세요", forgot: "비밀번호를 잊으셨나요?",
+                logout: "성공적으로 로그아웃되었습니다!", error: "이메일 또는 비밀번호가 잘못되었습니다.",
+                loginBtn: "로그인", google: "Google로 계속하기",
+                title: "프리미엄으로 업그레이드", sub: "비즈니스를 위한 AI의 모든 기능을 활용하세요",
+                pM: "월간 요금제", pY: "연간 요금제", priceM: "₩2,800", priceY: "₩32,000",
+                btn: "플랜 선택", feat1: "무제한 AI 쿼리", feat2: "우선 지원",
+                feat3: "비즈니스 대시보드", feat4: "고급 데이터 내보내기", feat5: "다중 사용자 액세스",
+                curr: "krw", valM: 2800, valY: 32000
+            }
+        };
+
+        function toggleLangMenu() {
+            const menu = document.getElementById('langMenu');
+            menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function setLang(lang, flag, text) {
+            currentLangCode = lang;
+            const t = translations[lang];
+            
+            // Text updates
+            document.getElementById('loginSub').innerText = t.loginSub;
+            document.getElementById('forgotText').innerText = t.forgot;
+            document.getElementById('loginBtn').innerText = t.loginBtn;
+            document.getElementById('googleText').innerText = t.google;
+            
+            if(document.getElementById('logoutMsg')) document.getElementById('logoutMsg').innerText = t.logout;
+            if(document.getElementById('errorMsg')) document.getElementById('errorMsg').innerText = t.error;
+
+            document.getElementById('upgradeTitle').innerText = t.title;
+            document.getElementById('upgradeSub').innerText = t.sub;
+            document.getElementById('planM').innerText = t.pM;
+            document.getElementById('planY').innerText = t.pY;
+            document.getElementById('priceM').innerText = t.priceM;
+            document.getElementById('priceY').innerText = t.priceY;
+            
+            document.querySelectorAll('.btnText').forEach(el => el.innerText = t.btn);
+            document.querySelectorAll('.feat1').forEach(el => el.innerText = t.feat1);
+            document.querySelectorAll('.feat2').forEach(el => el.innerText = t.feat2);
+            document.querySelectorAll('.feat3').forEach(el => el.innerText = t.feat3);
+            document.querySelectorAll('.feat4').forEach(el => el.innerText = t.feat4);
+            document.querySelectorAll('.feat5').forEach(el => el.innerText = t.feat5);
+
+            document.getElementById('currentFlag').src = `https://flagcdn.com/w40/${flag}.png`;
+            document.getElementById('currentLangText').innerText = text;
+            toggleLangMenu();
+        }
+
+        function startPayment(plan) {
+            const config = translations[currentLangCode];
+            const amount = (plan === 'Monthly Plan') ? config.valM : config.valY;
+            
+            fetch('/create-checkout-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    planType: plan, 
+                    currency: config.curr,
+                    amount: amount
+                })
+            })
+            .then(res => res.json())
+            .then(session => { if(session.url) window.location.href = session.url; })
+            .catch(err => alert("Payment error."));
+        }
+    </script>
+</body>
+</html>
